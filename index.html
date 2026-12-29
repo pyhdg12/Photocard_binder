@@ -74,7 +74,7 @@ nav{display:flex;justify-content:space-between;align-items:center;margin-top:10p
 <div id="work">
 <div>
 <div id="binder"><div class="page" id="left"></div><div class="page" id="right"></div></div>
-<nav><button id="prev">‹ 이전</button><span id="pageno"></span><button id="next">다음 ›</button></nav>
+<nav><button id="prev">‹ 이전</button><form id="jump" novalidate style="display:flex;align-items:center;gap:4px"><input id="pagein" type="number" inputmode="numeric" min="1" aria-label="이동할 페이지" style="width:56px;text-align:center;padding:6px;border:1px solid #9996;border-radius:8px;background:var(--card);font-size:16px"><span id="pageno"></span><button>이동</button></form><button id="next">다음 ›</button></nav>
 </div>
 <div id="box">
 <div id="boxhead"><span id="boxcount"></span><button id="add">＋ 사진 담기</button></div>
@@ -132,7 +132,7 @@ function render(){
   const last=Math.max(-1,...Object.keys(cards).map(Number)),spreads=Math.floor((last+1)/(size()*2))+1;
   page=Math.max(0,Math.min(page,spreads-1));
   fill($('left'),page*2);fill($('right'),page*2+1);
-  $('pageno').textContent=(page+1)+' / '+spreads;
+  $('pageno').textContent='/ '+spreads;$('pagein').value=page+1;$('pagein').max=spreads;
   $('prev').disabled=page===0;$('next').disabled=page>=spreads-1;
   $('count').textContent='보유 '+Object.values(cards).filter(c=>c.status!=='wish').length+'장';
   $('boxcount').textContent='포카 통 '+tray.length+'장';
@@ -179,7 +179,7 @@ $('back').onclick=()=>{tray.push(cards[cur]);delete cards[cur];save();close();re
 $('cancel').onclick=close;
 let swiped=false;
 $('binder').onclick=e=>{const s=e.target.closest('.slot');if(!s||swiped||flipping)return;if(sel!==null)place(sel,+s.dataset.i);else edit(+s.dataset.i)};
-function go(d){if(flipping||$(d<0?'prev':'next').disabled)return;
+function go(d){const to=page+d;if(!d||flipping||to<0||to>=+$('pagein').max)return;
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){page+=d;return render()}
   const L=$('left'),R=$('right'),from=d>0?R:L,other=d>0?L:R;
   const front=from.cloneNode(true),still=other.cloneNode(true),box=e=>({left:e.offsetLeft,top:e.offsetTop,width:e.offsetWidth,height:e.offsetHeight});
@@ -193,8 +193,11 @@ function go(d){if(flipping||$(d<0?'prev':'next').disabled)return;
   leaf.append(front,back);$('binder').append(still,leaf);flipping=true;
   const done=()=>{leaf.remove();still.remove();flipping=false};
   leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+(d>0?-180:180)+'deg)'}],{duration:650,easing:'ease-in-out',fill:'forwards'}).onfinish=done}
+$('jump').onsubmit=e=>{e.preventDefault();const n=Math.round(+$('pagein').value),max=+$('pagein').max;$('pagein').blur();
+  if(!n)return $('pagein').value=page+1;const to=Math.max(1,Math.min(n,max))-1;go(to-page);$('pagein').value=page+1};
+$('pagein').onfocus=e=>e.target.select();
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
-addEventListener('keydown',e=>{if($('modal').hidden&&!$('detail').hidden&&$('coverbox').hidden){if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)}});
+addEventListener('keydown',e=>{if($('modal').hidden&&e.target.tagName!=='INPUT'&&!$('detail').hidden&&$('coverbox').hidden){if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)}});
 let sx=null;$('binder').onpointerdown=e=>{sx=e.clientX;swiped=false;const s=e.target.closest('.slot.full');
   if(s&&!e.button&&!flipping)drag={slot:+s.dataset.i,x:e.clientX,y:e.clientY,id:e.pointerId,mouse:e.pointerType==='mouse',ghost:null}};
 $('binder').oncontextmenu=e=>e.preventDefault();$('binder').onpointerup=e=>{if(drag?.ghost){swiped=true;sx=null}if(sx!==null&&Math.abs(e.clientX-sx)>50){swiped=true;go(e.clientX<sx?1:-1)}sx=null};
