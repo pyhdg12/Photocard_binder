@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나의 포카 바인더</title>
+<meta name="claude:search" content="포토카드(포카) 바인더 웹페이지. 칸을 눌러 사진, 이름, 보유 상태를 넣고 페이지를 넘겨 가며 모아 본다. 디지털 콜북, 포카 도감, 컬렉션 앨범으로 쓸 수 있다.">
+<style>
+:root{--bg:#f6f2fa;--ink:#2e2740;--sub:#7b728f;--card:#fff;--acc:#8b6fd6;--cover:#cbb8f2}
+@media (prefers-color-scheme:dark){:root{--bg:#17141f;--ink:#efeaf8;--sub:#a59cba;--card:#242030}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:16px;max-width:460px;margin-inline:auto}@media(min-width:760px){body{max-width:900px}}
+button,input,select{font:inherit;color:inherit}
+button{border:0;border-radius:10px;padding:8px 14px;background:var(--card);cursor:pointer}
+button:disabled{opacity:.35}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#title{min-width:0;overflow-wrap:anywhere}
+.bar{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.bar button[aria-pressed=true]{background:var(--acc);color:#fff}
+#colors button{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid var(--card)}
+</style>
+<style>
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;margin-top:12px}
+.cover{aspect-ratio:3/4;position:relative;border-radius:6px 16px 16px 6px;padding:0;overflow:hidden;box-shadow:0 5px 12px #0003;color:#2e2740}
+.cover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:#0002}
+.cover.new::after{display:none}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover strong{position:absolute;left:22px;right:8px;bottom:14px;background:#fffd;border-radius:8px;padding:4px 6px;font-size:13px;overflow-wrap:anywhere}
+.cover small{display:block;font-weight:400}
+.cover.new{box-shadow:none;border:2px dashed #b9b0cc;background:none;color:var(--sub)}
+#opening{position:fixed;z-index:8;margin:0;transform-origin:left center;pointer-events:none}
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+</style>
+<section id="home"><header><h1 style="font-size:20px;margin:0">내 바인더 책장</h1></header><div id="shelf"></div></section>
+<section id="detail" hidden>
+<div id="top"><button id="toshelf">‹ 책장</button><button id="deco">표지 꾸미기</button></div>
+<header><strong id="title" style="font-size:20px"></strong><span id="count"></span></header>
+<div class="bar" id="filters"><button data-f="all">전체</button><button data-f="have">보유</button><button data-f="wish">위시</button><button data-f="trade">교환</button></div>
+<div class="bar" id="sizes" aria-label="한 면의 칸 수"><button data-n="4">4칸</button><button data-n="6">6칸</button><button data-n="9">9칸</button></div>
+<style>
+#work{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#binder{background:var(--cover);border-radius:16px;padding:8px;position:relative;touch-action:pan-y;display:grid;grid-template-columns:1fr 1fr;gap:14px;perspective:1400px;user-select:none;-webkit-user-select:none}
+#binder::before{content:"";position:absolute;left:50%;margin-left:-4px;top:24px;bottom:24px;width:8px;z-index:3;background:repeating-linear-gradient(#fff 0 10px,transparent 10px 48px)}
+.page{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:var(--card);border-radius:8px;padding:5px;align-content:start}
+.page.n9{grid-template-columns:repeat(3,1fr)}
+.slot{aspect-ratio:55/85;min-width:0;padding:0;border:2px dashed #b9b0cc88;border-radius:6px;background:none;position:relative;overflow:hidden;color:var(--sub)}
+.slot.full{border:1px solid #0002;touch-action:none;-webkit-touch-callout:none}
+#box.over{border-color:var(--acc);background:#8b6fd633}
+.slot img,.pc img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.slot span{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:10px;padding:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.wish img{filter:grayscale(1) opacity(.55)}
+.slot b{position:absolute;top:2px;right:2px;font-size:9px;background:var(--acc);color:#fff;border-radius:5px;padding:0 4px}
+.slot.dim{opacity:.18}
+.slot.over,#binder.picking .slot:not(.full){border-color:var(--acc);background:#8b6fd633}
+.leaf{position:absolute;z-index:2;transform-style:preserve-3d;pointer-events:none}
+.leaf>.page{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.leaf>.back{transform:rotateY(180deg)}
+.still{position:absolute;z-index:1;pointer-events:none}
+nav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+#box{background:var(--card);border:3px solid var(--cover);border-radius:6px 6px 18px 18px;padding:8px;min-width:0}
+#boxhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+#tray{display:flex;gap:8px;overflow:auto;scroll-snap-type:x proximity;padding:8px 2px;min-height:122px}
+.pc{flex:none;width:68px;height:105px;padding:0;border-radius:7px;overflow:hidden;scroll-snap-align:center;touch-action:pan-x;border:2px solid transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--bg);font-size:11px}
+.pc.sel{border-color:var(--acc);transform:translateY(-5px)}
+.ghost{position:fixed;z-index:9;pointer-events:none;transform:translate(-50%,-60%) rotate(5deg);box-shadow:0 8px 20px #0006}
+@media(min-width:760px){#work{grid-template-columns:minmax(0,1fr) 112px;align-items:start}#tray{flex-direction:column;align-items:center;max-height:440px;scroll-snap-type:y proximity}.pc{touch-action:pan-y}#boxhead{flex-direction:column}}
+#note{color:var(--sub);font-size:12px}
+</style>
+<div id="work">
+<div>
+<div id="binder"><div class="page" id="left"></div><div class="page" id="right"></div></div>
+<nav><button id="prev">‹ 이전</button><span id="pageno"></span><button id="next">다음 ›</button></nav>
+</div>
+<div id="box">
+<div id="boxhead"><span id="boxcount"></span><button id="add">＋ 사진 담기</button></div>
+<input type="file" id="many" accept="image/*" multiple hidden>
+<div id="tray"></div>
+</div>
+</div>
+<p id="note">‘사진 담기’로 포카를 통에 넣고, 칸으로 끌어다 꽂으세요. 뺄 때는 칸의 포카를 통으로 끌어 내려요. 포카를 누른 뒤 칸을 눌러도 돼요. 사진은 이 기기의 브라우저에만 저장돼요.</p>
+<style>
+.sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet form{background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:340px;max-height:100%;overflow:auto;display:grid;gap:10px}
+.sheet input,.sheet select{width:100%;padding:8px;border:1px solid #9994;border-radius:8px;background:var(--bg)}
+#preview,#cprev{max-height:240px;max-width:100%;justify-self:center;border-radius:10px}
+.row{display:flex;gap:8px;justify-content:flex-end}
+#save,#csave{background:var(--acc);color:#fff}
+</style>
+</section>
+<div id="modal" class="sheet" hidden><form id="form">
+<img id="preview" alt="선택한 포카" hidden>
+<label>사진<input type="file" id="file" accept="image/*"></label>
+<label>이름<input id="name" placeholder="멤버 · 앨범 · 버전"></label>
+<label>상태<select id="status"><option value="have">보유</option><option value="wish">위시</option><option value="trade">교환 가능</option></select></label>
+<div class="row"><button type="button" id="del">삭제</button><button type="button" id="back">통으로</button><button type="button" id="cancel">취소</button><button id="save">저장</button></div>
+</form></div>
+<div id="coverbox" class="sheet" hidden><form id="cform">
+<label>바인더 이름<input id="cname" maxlength="30"></label>
+<div>표지 색<div class="bar" id="colors"></div></div>
+<img id="cprev" alt="표지 사진" hidden>
+<label>표지 사진<input type="file" id="cfile" accept="image/*"></label>
+<button type="button" id="cclear">표지 사진 빼기</button>
+<div class="row"><button type="button" id="cdel">바인더 삭제</button><button type="button" id="ccancel">취소</button><button id="csave">저장</button></div>
+</form></div>
+<script>
+const $=id=>document.getElementById(id);
+let cards={},tray=[],meta=null,binders=[],draft=null,page=0,filter='all',cur=null,img='',db=null,sel=null,drag=null,flipping=false;
+function open(){return new Promise(res=>{try{const r=indexedDB.open('pocabinder',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function get(k){return new Promise(res=>{if(!db)return res();const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res()})}
+function warn(){$('note').textContent='이 환경에서는 저장이 안 돼요. 창을 닫으면 내용이 사라져요.'}
+function save(){if(!db)return warn();try{const t=db.transaction('kv','readwrite'),o=t.objectStore('kv');o.put(binders,'binders');o.put(tray,'tray');t.onabort=warn}catch(e){warn()}}
+const size=()=>meta.size||9;
+function picture(c){const m=new Image();m.src=c.img;m.alt=c.name||'포카';m.draggable=false;return m}
+function fill(el,p){el.textContent='';el.classList.toggle('n9',size()===9);
+  for(let i=p*size();i<(p+1)*size();i++){
+    const c=cards[i],b=document.createElement('button');b.className='slot';b.dataset.i=i;
+    if(c){b.className+=' full '+c.status;
+      if(c.img)b.append(picture(c));
+      const s=document.createElement('span');s.textContent=c.name||'이름 없음';b.append(s);
+      if(c.status!=='have'){const t=document.createElement('b');t.textContent=c.status==='wish'?'위시':'교환';b.append(t)}
+    }else{b.textContent='+';b.setAttribute('aria-label','빈 칸 '+(i+1))}
+    if(filter!=='all'&&(!c||c.status!==filter))b.classList.add('dim');
+    el.append(b)}
+}
+function render(){
+  $('title').textContent=meta.title;document.documentElement.style.setProperty('--cover',meta.color);
+  const last=Math.max(-1,...Object.keys(cards).map(Number)),spreads=Math.floor((last+1)/(size()*2))+1;
+  page=Math.max(0,Math.min(page,spreads-1));
+  fill($('left'),page*2);fill($('right'),page*2+1);
+  $('pageno').textContent=(page+1)+' / '+spreads;
+  $('prev').disabled=page===0;$('next').disabled=page>=spreads-1;
+  $('count').textContent='보유 '+Object.values(cards).filter(c=>c.status!=='wish').length+'장';
+  $('boxcount').textContent='포카 통 '+tray.length+'장';
+  $('binder').classList.toggle('picking',sel!==null);
+  const box=$('tray'),x=box.scrollLeft,y=box.scrollTop;box.textContent='';
+  tray.forEach((c,i)=>{const b=document.createElement('button');b.className='pc'+(sel===i?' sel':'');b.setAttribute('aria-label',c.name||'포카 '+(i+1));
+    b.append(c.img?picture(c):c.name);b.onpointerdown=e=>grab(e,i);b.onclick=e=>{if(e.detail===0)pick(i)};b.oncontextmenu=e=>e.preventDefault();box.append(b)});
+  box.scrollLeft=x;box.scrollTop=y;
+  document.querySelectorAll('#filters button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
+  document.querySelectorAll('#sizes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===size()));
+}
+function pick(i){sel=sel===i?null:i;render()}
+function place(t,i){const c=tray[t];if(!c)return;const old=cards[i];cards[i]=c;if(old)tray[t]=old;else tray.splice(t,1);sel=null;save();render()}
+const slotAt=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('#binder .slot');
+function grab(e,i){if(e.button)return;drag={i,x:e.clientX,y:e.clientY,id:e.pointerId,mouse:e.pointerType==='mouse',ghost:null}}
+function drop(){drag?.ghost?.remove();drag=null;document.querySelectorAll('.over').forEach(s=>s.classList.remove('over'))}
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.ghost){const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y),side=matchMedia('(min-width:760px)').matches;
+    const out=drag.mouse?Math.hypot(dx,dy)>6:side?dx>8&&dx>dy:dy>8&&dy>dx;if(!out)return;
+    const g=document.createElement('div'),c=drag.slot!=null?cards[drag.slot]:tray[drag.i];g.className='pc ghost';g.append(c.img?picture(c):c.name);document.body.append(g);drag.ghost=g}
+  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  document.querySelectorAll('.over').forEach(s=>s.classList.remove('over'));slotAt(e)?.classList.add('over');if(drag.slot!=null)boxAt(e)?.classList.add('over')});
+const boxAt=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('#box');
+addEventListener('touchmove',e=>{if(drag?.ghost)e.preventDefault()},{passive:false});
+addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const {i,slot,ghost,x,y}=drag,s=slotAt(e),inBox=boxAt(e);drop();
+  if(slot!=null){if(ghost){if(inBox)takeOut(slot);else if(s)move(slot,+s.dataset.i)}return}
+  if(ghost){if(s)place(i,+s.dataset.i)}else if(Math.hypot(e.clientX-x,e.clientY-y)<8)pick(i)});
+addEventListener('pointercancel',drop);
+function takeOut(i){tray.unshift(cards[i]);delete cards[i];sel=null;save();render();$('tray').scrollTo(0,0)}
+function move(a,b){if(a===b)return;const c=cards[a];if(cards[b])cards[a]=cards[b];else delete cards[a];cards[b]=c;save();render()}
+function show(){$('preview').hidden=!img;if(img)$('preview').src=img}
+function edit(i){cur=i;const c=cards[i]||{};img=c.img||'';$('form').reset();$('name').value=c.name||'';$('status').value=c.status||'have';$('del').hidden=$('back').hidden=!cards[i];show();$('modal').hidden=false}
+function close(){$('modal').hidden=true;cur=null}
+function shrink(f){return new Promise(res=>{const u=URL.createObjectURL(f),m=new Image();
+  m.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,900/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))};
+  m.onerror=()=>{URL.revokeObjectURL(u);res(null)};m.src=u})}
+const bad=()=>$('note').textContent='열 수 없는 사진이 있어요. JPG나 PNG로 시도해 주세요.';
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const slot=cur,r=await shrink(f);if(cur!==slot)return;if(!r){bad();return close()}img=r;show()};
+$('add').onclick=()=>$('many').click();
+$('many').onchange=async e=>{const files=[...e.target.files];e.target.value='';for(const f of files){const r=await shrink(f);if(!r){bad();continue}tray.push({img:r,name:'',status:'have'});render()}save()};
+$('form').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(img||n){cards[cur]={img,name:n,status:$('status').value};save()}close();render()};
+$('del').onclick=()=>{delete cards[cur];save();close();render()};
+$('back').onclick=()=>{tray.push(cards[cur]);delete cards[cur];save();close();render()};
+$('cancel').onclick=close;
+let swiped=false;
+$('binder').onclick=e=>{const s=e.target.closest('.slot');if(!s||swiped||flipping)return;if(sel!==null)place(sel,+s.dataset.i);else edit(+s.dataset.i)};
+function go(d){if(flipping||$(d<0?'prev':'next').disabled)return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){page+=d;return render()}
+  const L=$('left'),R=$('right'),from=d>0?R:L,other=d>0?L:R;
+  const front=from.cloneNode(true),still=other.cloneNode(true),box=e=>({left:e.offsetLeft,top:e.offsetTop,width:e.offsetWidth,height:e.offsetHeight});
+  const fb=box(from),sb=box(other);page+=d;render();
+  const back=(d>0?L:R).cloneNode(true);
+  [front,still,back].forEach(n=>n.removeAttribute('id'));back.classList.add('back');still.classList.add('still');
+  const leaf=document.createElement('div');leaf.className='leaf';
+  const px=o=>{const r={};for(const k in o)r[k]=o[k]+'px';return r};
+  Object.assign(leaf.style,px(fb));Object.assign(still.style,px(sb));
+  leaf.style.transformOrigin=d>0?'-7px center':'calc(100% + 7px) center';
+  leaf.append(front,back);$('binder').append(still,leaf);flipping=true;
+  const done=()=>{leaf.remove();still.remove();flipping=false};
+  leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+(d>0?-180:180)+'deg)'}],{duration:650,easing:'ease-in-out',fill:'forwards'}).onfinish=done}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+addEventListener('keydown',e=>{if($('modal').hidden&&!$('detail').hidden&&$('coverbox').hidden){if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)}});
+let sx=null;$('binder').onpointerdown=e=>{sx=e.clientX;swiped=false;const s=e.target.closest('.slot.full');
+  if(s&&!e.button&&!flipping)drag={slot:+s.dataset.i,x:e.clientX,y:e.clientY,id:e.pointerId,mouse:e.pointerType==='mouse',ghost:null}};
+$('binder').oncontextmenu=e=>e.preventDefault();$('binder').onpointerup=e=>{if(drag?.ghost){swiped=true;sx=null}if(sx!==null&&Math.abs(e.clientX-sx)>50){swiped=true;go(e.clientX<sx?1:-1)}sx=null};
+document.querySelectorAll('#filters button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;render()});
+document.querySelectorAll('#sizes button').forEach(b=>b.onclick=()=>{const first=page*2*size();meta.size=+b.dataset.n;page=Math.floor(first/(size()*2));save();render()});
+const COLORS=['#cbb8f2','#f6b8cf','#aed4f5','#b9e4c9','#f7dc97','#8d86a8'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fresh=n=>({id:uid(),title:'바인더 '+n,color:COLORS[(n-1)%COLORS.length],size:9,cover:'',cards:{}});
+function coverEl(b,tag='button'){const el=document.createElement(tag);el.className='cover';el.style.background=b.color;
+  if(b.cover){const m=new Image();m.src=b.cover;m.alt='';el.append(m)}
+  const t=document.createElement('strong'),n=document.createElement('small');t.textContent=b.title;n.textContent=Object.keys(b.cards).length+'장';t.append(n);el.append(t);return el}
+function shelf(){meta=null;sel=null;$('detail').hidden=true;$('home').hidden=false;const box=$('shelf');box.textContent='';
+  binders.forEach(b=>{const el=coverEl(b);el.onclick=()=>enter(b,el);box.append(el)});
+  const add=document.createElement('button');add.className='cover new';add.textContent='＋ 새 바인더';
+  add.onclick=()=>{const b=fresh(binders.length+1);binders.push(b);save();enter(b);decorate()};box.append(add)}
+function enter(b,from){const r=from?.getBoundingClientRect();meta=b;cards=b.cards;page=0;sel=null;filter='all';
+  $('home').hidden=true;$('detail').hidden=false;render();
+  if(!r||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=coverEl(b,'div');c.id='opening';Object.assign(c.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.append(c);
+  c.animate([{transform:'perspective(900px) rotateY(0)',opacity:1},{transform:'perspective(900px) rotateY(-110deg)',opacity:0}],{duration:700,easing:'ease-in',fill:'forwards'}).onfinish=()=>c.remove()}
+function drawDraft(){$('cprev').hidden=$('cclear').hidden=!draft.cover;if(draft.cover)$('cprev').src=draft.cover;
+  document.querySelectorAll('#colors button').forEach(b=>b.style.outline=b.dataset.c===draft.color?'3px solid var(--acc)':'none')}
+function decorate(){draft={color:meta.color,cover:meta.cover||''};$('cform').reset();$('cname').value=meta.title;$('cdel').textContent='바인더 삭제';$('cdel').hidden=binders.length<2;drawDraft();$('coverbox').hidden=false}
+COLORS.forEach(c=>{const b=document.createElement('button');b.type='button';b.dataset.c=c;b.style.background=c;b.setAttribute('aria-label','색 '+c);b.onclick=()=>{draft.color=c;drawDraft()};$('colors').append(b)});
+$('deco').onclick=decorate;$('toshelf').onclick=()=>{if(!flipping)shelf()};
+$('ccancel').onclick=()=>$('coverbox').hidden=true;
+$('cclear').onclick=()=>{draft.cover='';$('cfile').value='';drawDraft()};
+$('cfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const d=draft,r=await shrink(f);if(d!==draft)return;if(r){d.cover=r;drawDraft()}else bad()};
+$('cform').onsubmit=e=>{e.preventDefault();meta.title=$('cname').value.trim()||meta.title;meta.color=draft.color;meta.cover=draft.cover;save();$('coverbox').hidden=true;render()};
+$('cdel').onclick=()=>{if($('cdel').textContent==='바인더 삭제')return $('cdel').textContent='한 번 더 누르면 삭제';
+  tray.push(...Object.values(cards));binders=binders.filter(b=>b!==meta);save();$('coverbox').hidden=true;shelf()};
+async function start(d){db=await open();tray=await get('tray')||[];binders=await get('binders')||[];
+  if(!binders.length){const old=await get('meta')||{},b=fresh(1);b.title=old.title||'나의 포카 바인더';b.color=old.color||b.color;b.size=old.size||9;b.cards=await get('cards')||{};binders=[b]}
+  const b=binders.find(x=>x.id===d.id);if(b){enter(b);page=d.page||0;render()}else shelf();if(!db)warn()}
+window.claude?.hot?.snapshot(()=>({id:meta?.id,page}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
